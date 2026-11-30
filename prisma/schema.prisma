@@ -1,0 +1,508 @@
+// CYBURG INDUSTRIAL EQUIPMENT TRADING - Prisma Schema
+// PostgreSQL hosted on Supabase
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================
+// SECURITY
+// ============================================================
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name")
+  isActive     Boolean  @default(true) @map("is_active")
+  refreshToken String?  @map("refresh_token")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  userRoles       UserRole[]
+  stockMovements  StockMovement[] @relation("StockMovementCreatedBy")
+  purchaseOrders  PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
+  sales           Sale[]          @relation("SaleCreatedBy")
+  expenses        Expense[]       @relation("ExpenseCreatedBy")
+  quotations      Quotation[]     @relation("QuotationCreatedBy")
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  code        String   @unique // e.g. "products.create"
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String @id @default(uuid())
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+  roleId String @map("role_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}
+
+// ============================================================
+// MASTER DATA
+// ============================================================
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Brand {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("brands")
+}
+
+enum SerialStatus {
+  IN_STOCK
+  SOLD
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  sku           String   @unique
+  barcode       String?  @unique
+  name          String
+  description   String?
+  model         String?
+  categoryId    String?  @map("category_id")
+  brandId       String?  @map("brand_id")
+  trackSerials  Boolean  @default(false) @map("track_serials")
+  baseUnitId    String?  @map("base_unit_id")
+  costPrice     Decimal  @default(0) @map("cost_price") @db.Decimal(14, 2)
+  sellingPrice  Decimal  @default(0) @map("selling_price") @db.Decimal(14, 2)
+  minimumStock  Decimal  @default(0) @map("minimum_stock") @db.Decimal(14, 2)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  category    Category?                 @relation(fields: [categoryId], references: [id])
+  brand       Brand?                    @relation(fields: [brandId], references: [id])
+  baseUnit    ProductUnit?              @relation("BaseUnit", fields: [baseUnitId], references: [id])
+  units       ProductUnit[]             @relation("ProductUnits")
+  conversions ProductUnitConversion[]
+  serials     ProductSerial[]
+  stock       Stock?
+  movements   StockMovement[]
+  poItems     PurchaseOrderItem[]
+  saleItems   SaleItem[]
+  quotationItems QuotationItem[]
+
+  @@map("products")
+}
+
+model ProductSerial {
+  id            String       @id @default(uuid())
+  productId     String       @map("product_id")
+  serialNumber  String       @map("serial_number")
+  status        SerialStatus @default(IN_STOCK)
+  saleItemId    String?      @map("sale_item_id")
+  notes         String?
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  product  Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  saleItem SaleItem? @relation(fields: [saleItemId], references: [id])
+
+  @@unique([productId, serialNumber])
+  @@index([productId, status])
+  @@map("product_serials")
+}
+
+model Customer {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String?  @map("contact_person")
+  phone         String?
+  email         String?
+  address       String?
+  notes         String?
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  sales       Sale[]
+  quotations  Quotation[]
+
+  @@map("customers")
+}
+
+model ProductUnit {
+  id        String  @id @default(uuid())
+  productId String  @map("product_id")
+  unitName  String  @map("unit_name")
+  isBase    Boolean @default(false) @map("is_base")
+
+  product          Product                  @relation("ProductUnits", fields: [productId], references: [id], onDelete: Cascade)
+  baseForProducts  Product[]                @relation("BaseUnit")
+  fromConversions  ProductUnitConversion[]  @relation("FromUnit")
+  toConversions    ProductUnitConversion[]  @relation("ToUnit")
+  stockMovements   StockMovement[]
+  poItems          PurchaseOrderItem[]
+  saleItems        SaleItem[]
+  quotationItems   QuotationItem[]
+
+  @@unique([productId, unitName])
+  @@map("product_units")
+}
+
+model ProductUnitConversion {
+  id         String  @id @default(uuid())
+  productId  String  @map("product_id")
+  fromUnitId String  @map("from_unit_id")
+  toUnitId   String  @map("to_unit_id")
+  multiplier Decimal @db.Decimal(14, 4) // quantity of toUnit per 1 fromUnit (base)
+
+  product  Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  fromUnit ProductUnit @relation("FromUnit", fields: [fromUnitId], references: [id])
+  toUnit   ProductUnit @relation("ToUnit", fields: [toUnitId], references: [id])
+
+  @@unique([productId, fromUnitId, toUnitId])
+  @@map("product_unit_conversions")
+}
+
+model Supplier {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String?  @map("contact_person")
+  phone         String?
+  email         String?
+  address       String?
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  purchaseOrders PurchaseOrder[]
+
+  @@map("suppliers")
+}
+
+// ============================================================
+// INVENTORY
+// ============================================================
+
+model Stock {
+  id          String   @id @default(uuid())
+  productId   String   @unique @map("product_id")
+  baseOnHand  Decimal  @default(0) @map("base_on_hand") @db.Decimal(16, 4) // qty in base unit
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("stocks")
+}
+
+enum MovementType {
+  PURCHASE
+  SALE
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  RETURN_IN
+  RETURN_OUT
+}
+
+enum ReferenceType {
+  PURCHASE_ORDER
+  SALE
+  MANUAL
+}
+
+// Single ledger table - source of truth for all inventory movement
+model StockMovement {
+  id            String         @id @default(uuid())
+  productId     String         @map("product_id")
+  movementType  MovementType   @map("movement_type")
+  referenceType ReferenceType? @map("reference_type")
+  referenceId   String?        @map("reference_id")
+  quantity      Decimal        @db.Decimal(16, 4) // in the transacted unit (unitId), signed
+  unitId        String         @map("unit_id")
+  baseQuantity  Decimal        @map("base_quantity") @db.Decimal(16, 4) // converted to base unit, signed
+  cost          Decimal?       @db.Decimal(14, 2)
+  remarks       String?
+  createdById   String?        @map("created_by")
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  product   Product     @relation(fields: [productId], references: [id])
+  unit      ProductUnit @relation(fields: [unitId], references: [id])
+  createdBy User?       @relation("StockMovementCreatedBy", fields: [createdById], references: [id])
+
+  @@index([productId])
+  @@index([referenceType, referenceId])
+  @@map("stock_movements")
+}
+
+// ============================================================
+// PURCHASING
+// ============================================================
+
+enum PurchaseOrderStatus {
+  DRAFT
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id          String              @id @default(uuid())
+  poNumber    String              @unique @map("po_number")
+  supplierId  String              @map("supplier_id")
+  status      PurchaseOrderStatus @default(DRAFT)
+  totalAmount Decimal             @default(0) @map("total_amount") @db.Decimal(14, 2)
+  remarks     String?
+  createdById String?             @map("created_by")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+  receivedAt  DateTime?           @map("received_at")
+
+  supplier  Supplier            @relation(fields: [supplierId], references: [id])
+  createdBy User?               @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id])
+  items     PurchaseOrderItem[]
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(uuid())
+  purchaseOrderId String  @map("purchase_order_id")
+  productId       String  @map("product_id")
+  unitId          String  @map("unit_id")
+  quantity        Decimal @db.Decimal(16, 4)
+  unitCost        Decimal @map("unit_cost") @db.Decimal(14, 2)
+  lineTotal       Decimal @map("line_total") @db.Decimal(14, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+  unit          ProductUnit   @relation(fields: [unitId], references: [id])
+
+  @@map("purchase_order_items")
+}
+
+// ============================================================
+// SALES
+// ============================================================
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+}
+
+model Sale {
+  id           String     @id @default(uuid())
+  saleNumber   String     @unique @map("sale_number")
+  customerId   String?    @map("customer_id")
+  customerName String?    @map("customer_name")
+  quotationId  String?    @unique @map("quotation_id")
+  status       SaleStatus @default(COMPLETED)
+  totalAmount  Decimal    @default(0) @map("total_amount") @db.Decimal(14, 2)
+  remarks      String?
+  createdById  String?    @map("created_by")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  customer  Customer?  @relation(fields: [customerId], references: [id])
+  quotation Quotation? @relation(fields: [quotationId], references: [id])
+  createdBy User?      @relation("SaleCreatedBy", fields: [createdById], references: [id])
+  items     SaleItem[]
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id           String  @id @default(uuid())
+  saleId       String  @map("sale_id")
+  productId    String  @map("product_id")
+  unitId       String  @map("unit_id")
+  quantity     Decimal @db.Decimal(16, 4)
+  unitPrice    Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal    Decimal @map("line_total") @db.Decimal(14, 2)
+
+  sale    Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id])
+  unit    ProductUnit     @relation(fields: [unitId], references: [id])
+  serials ProductSerial[]
+
+  @@map("sale_items")
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  CONVERTED
+  CANCELLED
+}
+
+model Quotation {
+  id           String          @id @default(uuid())
+  quoteNumber  String          @unique @map("quote_number")
+  customerId   String          @map("customer_id")
+  status       QuotationStatus @default(DRAFT)
+  validUntil   DateTime?       @map("valid_until") @db.Date
+  totalAmount  Decimal         @default(0) @map("total_amount") @db.Decimal(14, 2)
+  remarks      String?
+  createdById  String?         @map("created_by")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  customer  Customer        @relation(fields: [customerId], references: [id])
+  createdBy User?           @relation("QuotationCreatedBy", fields: [createdById], references: [id])
+  items     QuotationItem[]
+  sale      Sale?
+
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id           String  @id @default(uuid())
+  quotationId  String  @map("quotation_id")
+  productId    String  @map("product_id")
+  unitId       String  @map("unit_id")
+  quantity     Decimal @db.Decimal(16, 4)
+  unitPrice    Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal    Decimal @map("line_total") @db.Decimal(14, 2)
+
+  quotation Quotation   @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   Product     @relation(fields: [productId], references: [id])
+  unit      ProductUnit @relation(fields: [unitId], references: [id])
+
+  @@map("quotation_items")
+}
+
+// ============================================================
+// EXPENSES (cash-out)
+// ============================================================
+
+enum ExpenseCategory {
+  RENT
+  UTILITIES
+  SALARIES
+  TRANSPORT
+  OFFICE
+  SUPPLIES
+  MAINTENANCE
+  MISC
+}
+
+enum ExpensePaymentMethod {
+  CASH
+  BANK
+  GCASH
+  CARD
+  OTHER
+}
+
+enum ExpenseStatus {
+  RECORDED
+  VOIDED
+}
+
+model Expense {
+  id            String               @id @default(uuid())
+  expenseNumber String               @unique @map("expense_number")
+  expenseDate   DateTime             @map("expense_date") @db.Date
+  category      ExpenseCategory
+  amount        Decimal              @db.Decimal(14, 2)
+  paymentMethod ExpensePaymentMethod @map("payment_method")
+  description   String?
+  reference     String?
+  remarks       String?
+  status        ExpenseStatus        @default(RECORDED)
+  createdById   String?              @map("created_by")
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  createdBy User? @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+
+  @@index([expenseDate])
+  @@index([category])
+  @@index([status])
+  @@map("expenses")
+}
+
+// ============================================================
+// SYSTEM
+// ============================================================
+
+model Setting {
+  id    String @id @default(uuid())
+  key   String @unique
+  value String
+
+  @@map("settings")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String // e.g. "CREATE", "UPDATE", "DELETE", "LOGIN"
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
