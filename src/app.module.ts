@@ -25,6 +25,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { BrandsModule } from './brands/brands.module';
 import { CustomersModule } from './customers/customers.module';
 import { QuotationsModule } from './quotations/quotations.module';
+import { DeliveryReceiptsModule } from './delivery-receipts/delivery-receipts.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { HealthController } from './health/health.controller';
 
@@ -50,6 +51,7 @@ import { HealthController } from './health/health.controller';
     SalesModule,
     CustomersModule,
     QuotationsModule,
+    DeliveryReceiptsModule,
     ExpensesModule,
     ReportsModule,
     SettingsModule,

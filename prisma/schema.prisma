@@ -32,6 +32,7 @@ model User {
   sales           Sale[]          @relation("SaleCreatedBy")
   expenses        Expense[]       @relation("ExpenseCreatedBy")
   quotations      Quotation[]     @relation("QuotationCreatedBy")
+  deliveryReceipts DeliveryReceipt[] @relation("DeliveryReceiptCreatedBy")
   auditLogs       AuditLog[]
 
   @@map("users")
@@ -149,6 +150,7 @@ model Product {
   poItems     PurchaseOrderItem[]
   saleItems   SaleItem[]
   quotationItems QuotationItem[]
+  deliveryItems  DeliveryReceiptItem[]
 
   @@map("products")
 }
@@ -185,6 +187,7 @@ model Customer {
 
   sales       Sale[]
   quotations  Quotation[]
+  deliveryReceipts DeliveryReceipt[]
 
   @@map("customers")
 }
@@ -203,6 +206,7 @@ model ProductUnit {
   poItems          PurchaseOrderItem[]
   saleItems        SaleItem[]
   quotationItems   QuotationItem[]
+  deliveryItems    DeliveryReceiptItem[]
 
   @@unique([productId, unitName])
   @@map("product_units")
@@ -364,6 +368,7 @@ model Sale {
   quotation Quotation? @relation(fields: [quotationId], references: [id])
   createdBy User?      @relation("SaleCreatedBy", fields: [createdById], references: [id])
   items     SaleItem[]
+  deliveryReceipts DeliveryReceipt[]
 
   @@map("sales")
 }
@@ -381,6 +386,7 @@ model SaleItem {
   product Product         @relation(fields: [productId], references: [id])
   unit    ProductUnit     @relation(fields: [unitId], references: [id])
   serials ProductSerial[]
+  deliveryItems DeliveryReceiptItem[]
 
   @@map("sale_items")
 }
@@ -427,6 +433,64 @@ model QuotationItem {
   unit      ProductUnit @relation(fields: [unitId], references: [id])
 
   @@map("quotation_items")
+}
+
+// ============================================================
+// DELIVERY RECEIPTS
+// ============================================================
+
+enum DeliveryReceiptStatus {
+  PENDING
+  DELIVERED
+  CANCELLED
+}
+
+// A delivery receipt documents goods physically handed to a customer for a sale.
+// One sale can be delivered in several partial DRs; quantities never exceed what was sold.
+// Stock is already deducted by the sale, so DRs do not touch the stock ledger.
+model DeliveryReceipt {
+  id              String                @id @default(uuid())
+  drNumber        String                @unique @map("dr_number")
+  saleId          String                @map("sale_id")
+  customerId      String?               @map("customer_id")
+  customerName    String?               @map("customer_name")
+  deliveryAddress String?               @map("delivery_address")
+  deliveryDate    DateTime              @default(now()) @map("delivery_date") @db.Date
+  deliveredBy     String?               @map("delivered_by")
+  receivedBy      String?               @map("received_by")
+  vehicleNo       String?               @map("vehicle_no")
+  status          DeliveryReceiptStatus @default(PENDING)
+  remarks         String?
+  deliveredAt     DateTime?             @map("delivered_at")
+  createdById     String?               @map("created_by")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  sale      Sale                  @relation(fields: [saleId], references: [id])
+  customer  Customer?             @relation(fields: [customerId], references: [id])
+  createdBy User?                 @relation("DeliveryReceiptCreatedBy", fields: [createdById], references: [id])
+  items     DeliveryReceiptItem[]
+
+  @@index([saleId])
+  @@index([deliveryDate])
+  @@map("delivery_receipts")
+}
+
+model DeliveryReceiptItem {
+  id                String  @id @default(uuid())
+  deliveryReceiptId String  @map("delivery_receipt_id")
+  saleItemId        String  @map("sale_item_id")
+  productId         String  @map("product_id")
+  unitId            String  @map("unit_id")
+  quantity          Decimal @db.Decimal(16, 4)
+
+  deliveryReceipt DeliveryReceipt @relation(fields: [deliveryReceiptId], references: [id], onDelete: Cascade)
+  saleItem        SaleItem        @relation(fields: [saleItemId], references: [id])
+  product         Product         @relation(fields: [productId], references: [id])
+  unit            ProductUnit     @relation(fields: [unitId], references: [id])
+
+  @@index([productId])
+  @@map("delivery_receipt_items")
 }
 
 // ============================================================

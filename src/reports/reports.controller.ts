@@ -32,6 +32,16 @@ export class ReportsController {
     return this.service.expensesReport(from, to);
   }
 
+  @Get('products')
+  productsReport() {
+    return this.service.productsReport();
+  }
+
+  @Get('customers')
+  customersReport() {
+    return this.service.customersReport();
+  }
+
   @Get('movements')
   movementLedger(@Query('productId') productId?: string) {
     return this.service.movementLedger(productId);

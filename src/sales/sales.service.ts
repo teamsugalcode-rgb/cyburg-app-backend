@@ -134,6 +134,13 @@ export class SalesService {
       throw new BadRequestException('Only completed sales can be cancelled');
     }
 
+    const activeDeliveries = await this.prisma.deliveryReceipt.count({
+      where: { saleId: id, status: { not: 'CANCELLED' } },
+    });
+    if (activeDeliveries > 0) {
+      throw new BadRequestException('Cancel this sale’s delivery receipts before cancelling the sale');
+    }
+
     return this.prisma.$transaction(async (tx) => {
       await tx.productSerial.updateMany({
         where: { saleItemId: { in: sale.items.map((i) => i.id) } },
