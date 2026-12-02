@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { StockMovementsService } from '../stock-movements/stock-movements.service';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
@@ -11,11 +12,17 @@ export class PurchaseOrdersService {
     private stockMovements: StockMovementsService,
   ) {}
 
-  findAll() {
-    return this.prisma.purchaseOrder.findMany({
-      include: { supplier: true, items: true },
-      orderBy: { createdAt: 'desc' },
-    });
+  findAll(paging: PageParams | null = null) {
+    return findPaged(
+      paging,
+      (range) =>
+        this.prisma.purchaseOrder.findMany({
+          include: { supplier: true, items: true },
+          orderBy: { createdAt: 'desc' },
+          ...range,
+        }),
+      () => this.prisma.purchaseOrder.count(),
+    );
   }
 
   async findOne(id: string) {

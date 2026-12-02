@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { StockMovementsService } from '../stock-movements/stock-movements.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 
@@ -10,11 +11,17 @@ export class SalesService {
     private stockMovements: StockMovementsService,
   ) {}
 
-  findAll() {
-    return this.prisma.sale.findMany({
-      include: { items: true, customer: true },
-      orderBy: { createdAt: 'desc' },
-    });
+  findAll(paging: PageParams | null = null) {
+    return findPaged(
+      paging,
+      (range) =>
+        this.prisma.sale.findMany({
+          include: { items: true, customer: true },
+          orderBy: { createdAt: 'desc' },
+          ...range,
+        }),
+      () => this.prisma.sale.count(),
+    );
   }
 
   async findOne(id: string) {

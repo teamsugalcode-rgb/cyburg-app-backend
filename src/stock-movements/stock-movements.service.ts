@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { MovementType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { ProductUnitConversionsService } from '../product-unit-conversions/product-unit-conversions.service';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { QueryStockMovementDto } from './dto/query-stock-movement.dto';
@@ -17,16 +18,23 @@ export class StockMovementsService {
     private conversions: ProductUnitConversionsService,
   ) {}
 
-  findAll(query: QueryStockMovementDto) {
-    return this.prisma.stockMovement.findMany({
-      where: {
-        productId: query.productId,
-        movementType: query.movementType as MovementType | undefined,
-      },
-      include: { product: true, unit: true, createdBy: true },
-      orderBy: { createdAt: 'desc' },
-      take: query.take ? Number(query.take) : 100,
-    });
+  findAll(query: QueryStockMovementDto, paging: PageParams | null = null) {
+    const where: Prisma.StockMovementWhereInput = {
+      productId: query.productId,
+      movementType: query.movementType as MovementType | undefined,
+    };
+    return findPaged(
+      paging,
+      (range) =>
+        this.prisma.stockMovement.findMany({
+          where,
+          include: { product: true, unit: true, createdBy: true },
+          orderBy: { createdAt: 'desc' },
+          take: query.take ? Number(query.take) : 100,
+          ...range,
+        }),
+      () => this.prisma.stockMovement.count({ where }),
+    );
   }
 
   findAllForProduct(productId: string) {

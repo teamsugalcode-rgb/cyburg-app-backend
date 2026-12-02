@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { CreateDeliveryReceiptDto } from './dto/create-delivery-receipt.dto';
 import { UpdateDeliveryReceiptDto } from './dto/update-delivery-receipt.dto';
 
@@ -17,16 +18,23 @@ type Db = Prisma.TransactionClient | PrismaService;
 export class DeliveryReceiptsService {
   constructor(private prisma: PrismaService) {}
 
-  findAll(saleId?: string) {
-    return this.prisma.deliveryReceipt.findMany({
-      where: { saleId },
-      include: {
-        customer: true,
-        sale: { select: { id: true, saleNumber: true } },
-        items: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+  findAll(saleId?: string, paging: PageParams | null = null) {
+    const where: Prisma.DeliveryReceiptWhereInput = { saleId };
+    return findPaged(
+      paging,
+      (range) =>
+        this.prisma.deliveryReceipt.findMany({
+          where,
+          include: {
+            customer: true,
+            sale: { select: { id: true, saleNumber: true } },
+            items: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          ...range,
+        }),
+      () => this.prisma.deliveryReceipt.count({ where }),
+    );
   }
 
   async findOne(id: string) {

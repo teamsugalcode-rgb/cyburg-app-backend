@@ -1,5 +1,6 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { parsePage } from '../common/pagination';
 import { StockService } from './stock.service';
 import { RolesGuard } from '../common/guards/roles.guard';
 
@@ -11,8 +12,8 @@ export class StockController {
   constructor(private service: StockService) {}
 
   @Get()
-  findAll() {
-    return this.service.findAll();
+  findAll(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+    return this.service.findAll(parsePage(page, pageSize));
   }
 
   @Get('value')

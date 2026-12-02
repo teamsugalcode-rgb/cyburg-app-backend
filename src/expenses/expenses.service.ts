@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ExpenseCategory, ExpensePaymentMethod, ExpenseStatus } from '@prisma/client';
+import { ExpenseCategory, ExpensePaymentMethod, ExpenseStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { CreateExpenseDto } from './dto/create-expense.dto';
 
 @Injectable()
@@ -13,20 +14,27 @@ export class ExpensesService {
     status?: ExpenseStatus;
     from?: string;
     to?: string;
-  }) {
-    return this.prisma.expense.findMany({
-      where: {
-        category: filters?.category,
-        paymentMethod: filters?.paymentMethod,
-        status: filters?.status,
-        expenseDate: {
-          gte: filters?.from ? new Date(filters.from) : undefined,
-          lte: filters?.to ? new Date(filters.to) : undefined,
-        },
+  }, paging: PageParams | null = null) {
+    const where: Prisma.ExpenseWhereInput = {
+      category: filters?.category,
+      paymentMethod: filters?.paymentMethod,
+      status: filters?.status,
+      expenseDate: {
+        gte: filters?.from ? new Date(filters.from) : undefined,
+        lte: filters?.to ? new Date(filters.to) : undefined,
       },
-      include: { createdBy: { select: { id: true, fullName: true } } },
-      orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
-    });
+    };
+    return findPaged(
+      paging,
+      (range) =>
+        this.prisma.expense.findMany({
+          where,
+          include: { createdBy: { select: { id: true, fullName: true } } },
+          orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+          ...range,
+        }),
+      () => this.prisma.expense.count({ where }),
+    );
   }
 
   async findOne(id: string) {

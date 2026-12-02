@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
 
@@ -7,8 +8,12 @@ import { UpdateBrandDto } from './dto/update-brand.dto';
 export class BrandsService {
   constructor(private prisma: PrismaService) {}
 
-  findAll() {
-    return this.prisma.brand.findMany({ orderBy: { name: 'asc' } });
+  findAll(paging: PageParams | null = null) {
+    return findPaged(
+      paging,
+      (range) => this.prisma.brand.findMany({ orderBy: { name: 'asc' }, ...range }),
+      () => this.prisma.brand.count(),
+    );
   }
 
   async findOne(id: string) {

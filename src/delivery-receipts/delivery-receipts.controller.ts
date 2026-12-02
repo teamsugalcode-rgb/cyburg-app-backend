@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { parsePage } from '../common/pagination';
 import { DeliveryReceiptsService } from './delivery-receipts.service';
 import { CreateDeliveryReceiptDto } from './dto/create-delivery-receipt.dto';
 import { MarkDeliveredDto, UpdateDeliveryReceiptDto } from './dto/update-delivery-receipt.dto';
@@ -16,8 +17,12 @@ export class DeliveryReceiptsController {
   constructor(private service: DeliveryReceiptsService) {}
 
   @Get()
-  findAll(@Query('saleId') saleId?: string) {
-    return this.service.findAll(saleId);
+  findAll(
+    @Query('saleId') saleId?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.service.findAll(saleId, parsePage(page, pageSize));
   }
 
   // Declared before ':id' so "summary" is not captured as an id.

@@ -11,4 +11,10 @@ export class QueryStockMovementDto {
 
   @IsOptional()
   take?: number;
+
+  @IsOptional()
+  page?: number;
+
+  @IsOptional()
+  pageSize?: number;
 }

@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { CreateSupplierDto } from './dto/create-supplier.dto';
 import { UpdateSupplierDto } from './dto/update-supplier.dto';
 
@@ -7,11 +9,15 @@ import { UpdateSupplierDto } from './dto/update-supplier.dto';
 export class SuppliersService {
   constructor(private prisma: PrismaService) {}
 
-  findAll(search?: string) {
-    return this.prisma.supplier.findMany({
-      where: search ? { name: { contains: search, mode: 'insensitive' } } : undefined,
-      orderBy: { name: 'asc' },
-    });
+  findAll(search?: string, paging: PageParams | null = null) {
+    const where: Prisma.SupplierWhereInput | undefined = search
+      ? { name: { contains: search, mode: 'insensitive' } }
+      : undefined;
+    return findPaged(
+      paging,
+      (range) => this.prisma.supplier.findMany({ where, orderBy: { name: 'asc' }, ...range }),
+      () => this.prisma.supplier.count({ where }),
+    );
   }
 
   async findOne(id: string) {

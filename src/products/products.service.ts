@@ -1,5 +1,7 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
@@ -7,28 +9,35 @@ import { UpdateProductDto } from './dto/update-product.dto';
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(search?: string) {
-    return this.prisma.product.findMany({
-      where: search
-        ? {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { sku: { contains: search, mode: 'insensitive' } },
-              { barcode: { contains: search, mode: 'insensitive' } },
-            ],
-          }
-        : undefined,
-      include: {
-        units: true,
-        baseUnit: true,
-        stock: true,
-        category: true,
-        brand: true,
-        conversions: { include: { fromUnit: true, toUnit: true } },
-        serials: { where: { status: 'IN_STOCK' }, orderBy: { serialNumber: 'asc' } },
-      },
-      orderBy: { name: 'asc' },
-    });
+  findAll(search?: string, paging: PageParams | null = null) {
+    const where: Prisma.ProductWhereInput | undefined = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { sku: { contains: search, mode: 'insensitive' } },
+            { barcode: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : undefined;
+    return findPaged(
+      paging,
+      (range) =>
+        this.prisma.product.findMany({
+          where,
+          include: {
+            units: true,
+            baseUnit: true,
+            stock: true,
+            category: true,
+            brand: true,
+            conversions: { include: { fromUnit: true, toUnit: true } },
+            serials: { where: { status: 'IN_STOCK' }, orderBy: { serialNumber: 'asc' } },
+          },
+          orderBy: { name: 'asc' },
+          ...range,
+        }),
+      () => this.prisma.product.count({ where }),
+    );
   }
 
   async findOne(id: string) {

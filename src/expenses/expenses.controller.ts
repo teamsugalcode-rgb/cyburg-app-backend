@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { parsePage } from '../common/pagination';
 import { ExpenseCategory, ExpensePaymentMethod, ExpenseStatus } from '@prisma/client';
 import { ExpensesService } from './expenses.service';
 import { CreateExpenseDto } from './dto/create-expense.dto';
@@ -21,8 +22,10 @@ export class ExpensesController {
     @Query('status') status?: ExpenseStatus,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
   ) {
-    return this.service.findAll({ category, paymentMethod, status, from, to });
+    return this.service.findAll({ category, paymentMethod, status, from, to }, parsePage(page, pageSize));
   }
 
   @Get(':id')

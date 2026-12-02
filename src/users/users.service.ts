@@ -1,6 +1,7 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
+import { findPaged, PageParams } from '../common/pagination';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
@@ -13,12 +14,19 @@ export class UsersService {
     return rest;
   }
 
-  async findAll() {
-    const users = await this.prisma.user.findMany({
-      include: { userRoles: { include: { role: true } } },
-      orderBy: { createdAt: 'desc' },
-    });
-    return users.map((u) => this.sanitize(u));
+  findAll(paging: PageParams | null = null) {
+    return findPaged(
+      paging,
+      async (range) => {
+        const users = await this.prisma.user.findMany({
+          include: { userRoles: { include: { role: true } } },
+          orderBy: { createdAt: 'desc' },
+          ...range,
+        });
+        return users.map((u) => this.sanitize(u));
+      },
+      () => this.prisma.user.count(),
+    );
   }
 
   async findOne(id: string) {
