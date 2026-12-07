@@ -1,5 +1,15 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsNumber, IsOptional, IsString, IsUUID, Min, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 
 export class QuotationItemDto {
   @IsUUID()
@@ -15,19 +25,58 @@ export class QuotationItemDto {
   @IsNumber()
   @Min(0)
   unitPrice: number;
+
+  /** Extra specification lines printed under the product name. */
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  /** e.g. "S" (stock), "N/A" (not available) or a lead time. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  availability?: string;
 }
 
-export class CreateQuotationDto {
+/** Fields shared by create and update: the quotation's header, terms and discount. */
+export class QuotationTermsDto {
+  @IsOptional()
+  @IsString()
+  remarks?: string;
+
+  @IsOptional()
+  @IsString()
+  projectDescription?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  discount?: number;
+
+  @IsOptional()
+  @IsString()
+  deliveryLeadtime?: string;
+
+  @IsOptional()
+  @IsString()
+  paymentTerms?: string;
+
+  @IsOptional()
+  @IsString()
+  inclusions?: string;
+
+  @IsOptional()
+  @IsString()
+  otherTerms?: string;
+}
+
+export class CreateQuotationDto extends QuotationTermsDto {
   @IsUUID()
   customerId: string;
 
   @IsOptional()
   @IsDateString()
   validUntil?: string;
-
-  @IsOptional()
-  @IsString()
-  remarks?: string;
 
   @IsArray()
   @ValidateNested({ each: true })

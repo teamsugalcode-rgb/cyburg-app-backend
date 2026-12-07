@@ -26,14 +26,14 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  userRoles       UserRole[]
-  stockMovements  StockMovement[] @relation("StockMovementCreatedBy")
-  purchaseOrders  PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
-  sales           Sale[]          @relation("SaleCreatedBy")
-  expenses        Expense[]       @relation("ExpenseCreatedBy")
-  quotations      Quotation[]     @relation("QuotationCreatedBy")
+  userRoles        UserRole[]
+  stockMovements   StockMovement[]   @relation("StockMovementCreatedBy")
+  purchaseOrders   PurchaseOrder[]   @relation("PurchaseOrderCreatedBy")
+  sales            Sale[]            @relation("SaleCreatedBy")
+  expenses         Expense[]         @relation("ExpenseCreatedBy")
+  quotations       Quotation[]       @relation("QuotationCreatedBy")
   deliveryReceipts DeliveryReceipt[] @relation("DeliveryReceiptCreatedBy")
-  auditLogs       AuditLog[]
+  auditLogs        AuditLog[]
 
   @@map("users")
 }
@@ -122,33 +122,33 @@ enum SerialStatus {
 }
 
 model Product {
-  id            String   @id @default(uuid())
-  sku           String   @unique
-  barcode       String?  @unique
-  name          String
-  description   String?
-  model         String?
-  categoryId    String?  @map("category_id")
-  brandId       String?  @map("brand_id")
-  trackSerials  Boolean  @default(false) @map("track_serials")
-  baseUnitId    String?  @map("base_unit_id")
-  costPrice     Decimal  @default(0) @map("cost_price") @db.Decimal(14, 2)
-  sellingPrice  Decimal  @default(0) @map("selling_price") @db.Decimal(14, 2)
-  minimumStock  Decimal  @default(0) @map("minimum_stock") @db.Decimal(14, 2)
-  isActive      Boolean  @default(true) @map("is_active")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(uuid())
+  sku          String   @unique
+  barcode      String?  @unique
+  name         String
+  description  String?
+  model        String?
+  categoryId   String?  @map("category_id")
+  brandId      String?  @map("brand_id")
+  trackSerials Boolean  @default(false) @map("track_serials")
+  baseUnitId   String?  @map("base_unit_id")
+  costPrice    Decimal  @default(0) @map("cost_price") @db.Decimal(14, 2)
+  sellingPrice Decimal  @default(0) @map("selling_price") @db.Decimal(14, 2)
+  minimumStock Decimal  @default(0) @map("minimum_stock") @db.Decimal(14, 2)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  category    Category?                 @relation(fields: [categoryId], references: [id])
-  brand       Brand?                    @relation(fields: [brandId], references: [id])
-  baseUnit    ProductUnit?              @relation("BaseUnit", fields: [baseUnitId], references: [id])
-  units       ProductUnit[]             @relation("ProductUnits")
-  conversions ProductUnitConversion[]
-  serials     ProductSerial[]
-  stock       Stock?
-  movements   StockMovement[]
-  poItems     PurchaseOrderItem[]
-  saleItems   SaleItem[]
+  category       Category?               @relation(fields: [categoryId], references: [id])
+  brand          Brand?                  @relation(fields: [brandId], references: [id])
+  baseUnit       ProductUnit?            @relation("BaseUnit", fields: [baseUnitId], references: [id])
+  units          ProductUnit[]           @relation("ProductUnits")
+  conversions    ProductUnitConversion[]
+  serials        ProductSerial[]
+  stock          Stock?
+  movements      StockMovement[]
+  poItems        PurchaseOrderItem[]
+  saleItems      SaleItem[]
   quotationItems QuotationItem[]
   deliveryItems  DeliveryReceiptItem[]
 
@@ -156,14 +156,14 @@ model Product {
 }
 
 model ProductSerial {
-  id            String       @id @default(uuid())
-  productId     String       @map("product_id")
-  serialNumber  String       @map("serial_number")
-  status        SerialStatus @default(IN_STOCK)
-  saleItemId    String?      @map("sale_item_id")
-  notes         String?
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     DateTime     @updatedAt @map("updated_at")
+  id           String       @id @default(uuid())
+  productId    String       @map("product_id")
+  serialNumber String       @map("serial_number")
+  status       SerialStatus @default(IN_STOCK)
+  saleItemId   String?      @map("sale_item_id")
+  notes        String?
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
 
   product  Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
   saleItem SaleItem? @relation(fields: [saleItemId], references: [id])
@@ -185,8 +185,8 @@ model Customer {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  sales       Sale[]
-  quotations  Quotation[]
+  sales            Sale[]
+  quotations       Quotation[]
   deliveryReceipts DeliveryReceipt[]
 
   @@map("customers")
@@ -198,15 +198,15 @@ model ProductUnit {
   unitName  String  @map("unit_name")
   isBase    Boolean @default(false) @map("is_base")
 
-  product          Product                  @relation("ProductUnits", fields: [productId], references: [id], onDelete: Cascade)
-  baseForProducts  Product[]                @relation("BaseUnit")
-  fromConversions  ProductUnitConversion[]  @relation("FromUnit")
-  toConversions    ProductUnitConversion[]  @relation("ToUnit")
-  stockMovements   StockMovement[]
-  poItems          PurchaseOrderItem[]
-  saleItems        SaleItem[]
-  quotationItems   QuotationItem[]
-  deliveryItems    DeliveryReceiptItem[]
+  product         Product                 @relation("ProductUnits", fields: [productId], references: [id], onDelete: Cascade)
+  baseForProducts Product[]               @relation("BaseUnit")
+  fromConversions ProductUnitConversion[] @relation("FromUnit")
+  toConversions   ProductUnitConversion[] @relation("ToUnit")
+  stockMovements  StockMovement[]
+  poItems         PurchaseOrderItem[]
+  saleItems       SaleItem[]
+  quotationItems  QuotationItem[]
+  deliveryItems   DeliveryReceiptItem[]
 
   @@unique([productId, unitName])
   @@map("product_units")
@@ -248,10 +248,10 @@ model Supplier {
 // ============================================================
 
 model Stock {
-  id          String   @id @default(uuid())
-  productId   String   @unique @map("product_id")
-  baseOnHand  Decimal  @default(0) @map("base_on_hand") @db.Decimal(16, 4) // qty in base unit
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id         String   @id @default(uuid())
+  productId  String   @unique @map("product_id")
+  baseOnHand Decimal  @default(0) @map("base_on_hand") @db.Decimal(16, 4) // qty in base unit
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
@@ -364,28 +364,28 @@ model Sale {
   createdAt    DateTime   @default(now()) @map("created_at")
   updatedAt    DateTime   @updatedAt @map("updated_at")
 
-  customer  Customer?  @relation(fields: [customerId], references: [id])
-  quotation Quotation? @relation(fields: [quotationId], references: [id])
-  createdBy User?      @relation("SaleCreatedBy", fields: [createdById], references: [id])
-  items     SaleItem[]
+  customer         Customer?         @relation(fields: [customerId], references: [id])
+  quotation        Quotation?        @relation(fields: [quotationId], references: [id])
+  createdBy        User?             @relation("SaleCreatedBy", fields: [createdById], references: [id])
+  items            SaleItem[]
   deliveryReceipts DeliveryReceipt[]
 
   @@map("sales")
 }
 
 model SaleItem {
-  id           String  @id @default(uuid())
-  saleId       String  @map("sale_id")
-  productId    String  @map("product_id")
-  unitId       String  @map("unit_id")
-  quantity     Decimal @db.Decimal(16, 4)
-  unitPrice    Decimal @map("unit_price") @db.Decimal(14, 2)
-  lineTotal    Decimal @map("line_total") @db.Decimal(14, 2)
+  id        String  @id @default(uuid())
+  saleId    String  @map("sale_id")
+  productId String  @map("product_id")
+  unitId    String  @map("unit_id")
+  quantity  Decimal @db.Decimal(16, 4)
+  unitPrice Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal Decimal @map("line_total") @db.Decimal(14, 2)
 
-  sale    Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  product Product         @relation(fields: [productId], references: [id])
-  unit    ProductUnit     @relation(fields: [unitId], references: [id])
-  serials ProductSerial[]
+  sale          Sale                  @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product       Product               @relation(fields: [productId], references: [id])
+  unit          ProductUnit           @relation(fields: [unitId], references: [id])
+  serials       ProductSerial[]
   deliveryItems DeliveryReceiptItem[]
 
   @@map("sale_items")
@@ -400,16 +400,24 @@ enum QuotationStatus {
 }
 
 model Quotation {
-  id           String          @id @default(uuid())
-  quoteNumber  String          @unique @map("quote_number")
-  customerId   String          @map("customer_id")
-  status       QuotationStatus @default(DRAFT)
-  validUntil   DateTime?       @map("valid_until") @db.Date
-  totalAmount  Decimal         @default(0) @map("total_amount") @db.Decimal(14, 2)
-  remarks      String?
-  createdById  String?         @map("created_by")
-  createdAt    DateTime        @default(now()) @map("created_at")
-  updatedAt    DateTime        @updatedAt @map("updated_at")
+  id                 String          @id @default(uuid())
+  quoteNumber        String          @unique @map("quote_number")
+  customerId         String          @map("customer_id")
+  status             QuotationStatus @default(DRAFT)
+  validUntil         DateTime?       @map("valid_until") @db.Date
+  totalAmount        Decimal         @default(0) @map("total_amount") @db.Decimal(14, 2)
+  // Quote-level discount; totalAmount = sum(lineTotal) - discount.
+  discount           Decimal         @default(0) @db.Decimal(14, 2)
+  // Printed as the "Note" under Special Notes and Instructions.
+  remarks            String?
+  projectDescription String?         @map("project_description")
+  deliveryLeadtime   String?         @map("delivery_leadtime")
+  paymentTerms       String?         @map("payment_terms")
+  inclusions         String?
+  otherTerms         String?         @map("other_terms")
+  createdById        String?         @map("created_by")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
 
   customer  Customer        @relation(fields: [customerId], references: [id])
   createdBy User?           @relation("QuotationCreatedBy", fields: [createdById], references: [id])
@@ -427,6 +435,10 @@ model QuotationItem {
   quantity     Decimal @db.Decimal(16, 4)
   unitPrice    Decimal @map("unit_price") @db.Decimal(14, 2)
   lineTotal    Decimal @map("line_total") @db.Decimal(14, 2)
+  // Extra specification lines printed under the product name (e.g. scope of work).
+  description  String?
+  // Free text such as "S" (stock), "N/A" (not available) or a lead time.
+  availability String?
 
   quotation Quotation   @relation(fields: [quotationId], references: [id], onDelete: Cascade)
   product   Product     @relation(fields: [productId], references: [id])
