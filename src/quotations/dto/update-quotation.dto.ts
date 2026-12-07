@@ -1,8 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsIn, IsOptional, IsString, IsUUID, ValidateNested } from 'class-validator';
-import { QuotationItemDto } from './create-quotation.dto';
+import { IsArray, IsDateString, IsIn, IsOptional, IsUUID, ValidateNested } from 'class-validator';
+import { QuotationItemDto, QuotationTermsDto } from './create-quotation.dto';
 
-export class UpdateQuotationDto {
+export class UpdateQuotationDto extends QuotationTermsDto {
   @IsOptional()
   @IsUUID()
   customerId?: string;
@@ -10,10 +10,6 @@ export class UpdateQuotationDto {
   @IsOptional()
   @IsDateString()
   validUntil?: string | null;
-
-  @IsOptional()
-  @IsString()
-  remarks?: string;
 
   @IsOptional()
   @IsIn(['DRAFT', 'SENT', 'ACCEPTED', 'CANCELLED'])
