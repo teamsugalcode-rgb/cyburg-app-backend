@@ -15,6 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:backfill-sale-costs": "ts-node prisma/backfill-sale-costs.ts",
     "prisma:studio": "prisma studio",
     "postinstall": "prisma generate"
   },

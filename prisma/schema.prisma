@@ -381,6 +381,11 @@ model SaleItem {
   quantity  Decimal @db.Decimal(16, 4)
   unitPrice Decimal @map("unit_price") @db.Decimal(14, 2)
   lineTotal Decimal @map("line_total") @db.Decimal(14, 2)
+  // Cost captured at the moment of sale, so past profit never changes when
+  // Product.costPrice is edited later. Nullable only for sales recorded before
+  // this was added (see prisma/backfill-sale-costs.ts).
+  unitCost  Decimal? @map("unit_cost") @db.Decimal(14, 4) // cost per sold unit (unitId)
+  costTotal Decimal? @map("cost_total") @db.Decimal(14, 2) // unitCost x quantity
 
   sale          Sale                  @relation(fields: [saleId], references: [id], onDelete: Cascade)
   product       Product               @relation(fields: [productId], references: [id])

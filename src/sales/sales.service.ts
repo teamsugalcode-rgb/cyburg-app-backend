@@ -45,6 +45,46 @@ export class SalesService {
   }
 
   /**
+   * Snapshots the cost of each line at the moment of sale. Product.costPrice is
+   * per base unit, so it is scaled by the unit conversion: selling 2 Packs
+   * (6 Pieces each) at 10.00/Piece costs 120.00, i.e. 60.00 per Pack.
+   */
+  private async costLines(items: CreateSaleDto['items']) {
+    const productIds = [...new Set(items.map((i) => i.productId))];
+    const [products, conversions] = await Promise.all([
+      this.prisma.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true, name: true, costPrice: true, baseUnitId: true },
+      }),
+      this.prisma.productUnitConversion.findMany({ where: { productId: { in: productIds } } }),
+    ]);
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const multiplier = new Map(
+      conversions.map((c) => [`${c.productId}:${c.fromUnitId}:${c.toUnitId}`, Number(c.multiplier)]),
+    );
+
+    return items.map((item) => {
+      const product = productById.get(item.productId);
+      if (!product) throw new NotFoundException('Product not found');
+      let m = 1;
+      if (item.unitId !== product.baseUnitId) {
+        const found = multiplier.get(`${item.productId}:${item.unitId}:${product.baseUnitId}`);
+        if (found === undefined) {
+          throw new BadRequestException(
+            `No unit conversion defined between this unit and the base unit of ${product.name}`,
+          );
+        }
+        m = found;
+      }
+      const exactCost = item.quantity * m * Number(product.costPrice);
+      return {
+        unitCost: item.quantity ? Math.round((exactCost / item.quantity) * 10000) / 10000 : 0,
+        costTotal: Math.round(exactCost * 100) / 100,
+      };
+    });
+  }
+
+  /**
    * A sale is recorded and its stock deducted in the same transaction.
    * Example: 2 Packs sold -> -12 Pieces (base unit), given Pack multiplier = 6.
    * If any line item has insufficient stock, the whole sale is rolled back.
@@ -64,6 +104,8 @@ export class SalesService {
       customerName = customerName || customer.name;
     }
 
+    const costs = await this.costLines(dto.items);
+
     return this.prisma.$transaction(async (tx) => {
       const sale = await tx.sale.create({
         data: {
@@ -75,12 +117,14 @@ export class SalesService {
           totalAmount,
           createdById: userId,
           items: {
-            create: dto.items.map((item) => ({
+            create: dto.items.map((item, i) => ({
               productId: item.productId,
               unitId: item.unitId,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               lineTotal: item.quantity * item.unitPrice,
+              unitCost: costs[i].unitCost,
+              costTotal: costs[i].costTotal,
             })),
           },
         },
@@ -88,7 +132,7 @@ export class SalesService {
       });
 
       const remainingItems = [...sale.items];
-      for (const item of dto.items) {
+      for (const [i, item] of dto.items.entries()) {
         const product = await tx.product.findUnique({ where: { id: item.productId } });
         const saleItemIndex = remainingItems.findIndex((si) => si.productId === item.productId);
         const saleItem = saleItemIndex >= 0 ? remainingItems.splice(saleItemIndex, 1)[0] : undefined;
@@ -122,6 +166,7 @@ export class SalesService {
             referenceId: sale.id,
             quantity: item.quantity,
             unitId: item.unitId,
+            cost: costs[i].unitCost,
             remarks: `Sold via ${saleNumber}`,
           },
           userId,
@@ -164,6 +209,7 @@ export class SalesService {
             referenceId: sale.id,
             quantity: Number(item.quantity),
             unitId: item.unitId,
+            cost: item.unitCost != null ? Number(item.unitCost) : undefined,
             remarks: `Cancelled sale ${sale.saleNumber}`,
           },
           userId,
